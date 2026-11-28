@@ -11,6 +11,7 @@ internal static class ICallAliases
     private static Resolver? original;
     private static Resolver? translated;
     private static readonly Dictionary<string,nint> Keys=new(StringComparer.Ordinal);
+    private static readonly Dictionary<string,(nint Key,nint Implementation)> EngineBindings=new(StringComparer.Ordinal);
     private static readonly HashSet<string> Applied=new(StringComparer.Ordinal);
     private static readonly HashSet<string> Missing=new(StringComparer.Ordinal);
     private static readonly object Sync=new();
@@ -42,6 +43,33 @@ internal static class ICallAliases
         return OwnedNativeAdapters.CreateTailCall(module,Marshal.GetFunctionPointerForDelegate(translated));
     }
 
+    private static nint ResolveEngine(string canonical)
+    {
+        lock(Sync)
+        {
+            if(EngineBindings.TryGetValue(canonical,out var cached))
+                return original!(cached.Key)==cached.Implementation ? cached.Implementation : 0;
+            var entries=CompatibilityProfile.Root.GetProperty("engineIcalls").EnumerateArray();
+            var entry=entries.FirstOrDefault(e=>e.GetProperty("canonicalName").GetString()==canonical);
+            if(entry.ValueKind==JsonValueKind.Undefined) return 0;
+            var engine=System.Diagnostics.Process.GetCurrentProcess().Modules.Cast<System.Diagnostics.ProcessModule>()
+                .Single(m=>m.ModuleName.Equals("UnityPlayer.dll",StringComparison.OrdinalIgnoreCase)).BaseAddress;
+            nint key=engine+Convert.ToInt32(entry.GetProperty("nativeKeyRva").GetString(),16);
+            if(Convert.ToHexStringLower(SHA256.HashData(ReadBytes(key,512)))!=entry.GetProperty("nativeKeySha256").GetString())
+                throw new InvalidOperationException("Engine ICall key changed: "+canonical);
+            nint implementation=engine+Convert.ToInt32(entry.GetProperty("implementationRva").GetString(),16);
+            int length=entry.GetProperty("implementationLength").GetInt32();
+            if(length is <=0 or >4096) throw new InvalidOperationException("Engine ICall size changed");
+            var bytes=new byte[length];
+            Marshal.Copy(implementation,bytes,0,length);
+            if(Convert.ToHexStringLower(SHA256.HashData(bytes))!=entry.GetProperty("implementationSha256").GetString())
+                throw new InvalidOperationException("Engine ICall registration changed: "+canonical);
+            if(original!(key)!=implementation)throw new InvalidOperationException("Engine ICall target changed: "+canonical);
+            EngineBindings.Add(canonical,(key,implementation));
+            return implementation;
+        }
+    }
+
     private static nint Resolve(nint pointer)
     {
         nint result=original!(pointer);
@@ -50,12 +78,13 @@ internal static class ICallAliases
         {
             string name=System.Text.Encoding.UTF8.GetString(ReadBytes(pointer,2048));
             if(Keys.TryGetValue(name,out var nativeKey)) result=original(nativeKey);
+            else result=ResolveEngine(name);
             lock(Sync)
             {
                 bool changed=result!=0 ? Applied.Add(name) : Missing.Count<128 && Missing.Add(name);
                 if(changed)
                     File.WriteAllText(Path.Combine(Entrypoint.GameRoot,"BepInEx","compatibility-icall-report.json"),JsonSerializer.Serialize(new {
-                        mappedCount=Keys.Count, applied=Applied.Order().ToArray(), unresolved=Missing.Order().ToArray(),
+                        mappedCount=Keys.Count+EngineBindings.Count, applied=Applied.Order().ToArray(), unresolved=Missing.Order().ToArray(),
                     },new JsonSerializerOptions{WriteIndented=true}));
             }
         }

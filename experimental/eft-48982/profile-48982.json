@@ -2905,4 +2905,55 @@
     {"canonicalName":"UnityEngineInternal.DisplayInternal::PrimaryDisplayIndex","nativeKeyRva":"0x5c75638","nativeKeySha256":"edf27286f65c6d54692c23e7b9f9bd1b623f391bb04461e783b47aba9bd66a13","wrapperRva":"0x548ab10","wrapperLength":69,"wrapperSha256":"681e12ce74f7b61cad275264b0c03a03c4ff4e45617f40b20e1ec5e6d8620742"},
     {"canonicalName":"UnityEngineInternal.Input.NativeInputSystem::set_hasDeviceDiscoveredCallback","nativeKeyRva":"0x5c8b1a0","nativeKeySha256":"4083a66d085760dbe56302d7c0bd0fdc9c4aa80cb93d37cffa83e14e6fda87f0","wrapperRva":"0x559c6c0","wrapperLength":78,"wrapperSha256":"0481888fd5da0bbd0eaafc3643cffa25b15eb6ef89079d4f931c3e8bde703405"}
   ]
+,
+  "engineIcalls": [
+  {
+    "canonicalName": "UnityEngine.AI.NavMesh::Raycast_Injected",
+    "nativeKeyRva": "0x1a9c350",
+    "nativeKeySha256": "49347a9c59d322fbb68f72bcdcb0df6f06c83792ba84ee7da511f02e08081473",
+    "implementationRva": "0x19aca0",
+    "implementationLength": 134,
+    "implementationSha256": "1a5f672600584b8cac36ff70bd755a56a9c2036653821e5d7437370b0c633465"
+  },
+  {
+    "canonicalName": "UnityEngine.AI.NavMeshPath::GetCornersNonAlloc_Injected",
+    "nativeKeyRva": "0x1a9be48",
+    "nativeKeySha256": "609dd7bccb01d5e78b46603eabe26400fd044c9d0e56c407e5ae5523007c4754",
+    "implementationRva": "0x19ba50",
+    "implementationLength": 339,
+    "implementationSha256": "bf9b4596c8b13504865d3aa330b6a9332d464c9c06697359068025588d0bc39a"
+  },
+  {
+    "canonicalName": "UnityEngine.GUIClip::Unclip_Vector2_Injected",
+    "nativeKeyRva": "0x1b47588",
+    "nativeKeySha256": "b9f945741bd1c62852fe951bd1d04996703cb2860df74372ac010b781e5c75ea",
+    "implementationRva": "0x92b600",
+    "implementationLength": 60,
+    "implementationSha256": "87c7844efff42490e62cf3c887d060de5205b3a99132aff9d367c63178a7ccca"
+  },
+  {
+    "canonicalName": "UnityEngine.GUIClip::Clip_Vector2_Injected",
+    "nativeKeyRva": "0x1b46af0",
+    "nativeKeySha256": "dccd516999228c591d76e15baf76776a2bf03d852fcc751cc023cacd9604c513",
+    "implementationRva": "0x92b680",
+    "implementationLength": 60,
+    "implementationSha256": "07239a719dafe2dc4ee1435bea67cbacd72b6d034ce7a21236868efbf69c3d8f"
+  },
+  {
+    "canonicalName": "UnityEngine.GUI::DragWindow_Injected",
+    "nativeKeyRva": "0x1b47af0",
+    "nativeKeySha256": "1b5c7272c7a6fac733016aa08ecac757d5f16be5108c71dc65b1bf44768d07ab",
+    "implementationRva": "0x92b350",
+    "implementationLength": 30,
+    "implementationSha256": "88194f7a0fdb65b88126525b2035886a8b5cc0735d7dd2c252ad7ab94b223f57"
+  },
+  {
+    "canonicalName": "UnityEngine.GUI::Internal_GetTooltip_Injected",
+    "nativeKeyRva": "0x1b46a58",
+    "nativeKeySha256": "f2f3dfc67142a457895f722fe76755199d55f60a3767b722c8cc51b022293495",
+    "implementationRva": "0x92aec0",
+    "implementationLength": 243,
+    "implementationSha256": "202a3080911ce3507df5c35781e0021db87449273c60522653534f2ed20a7dc3"
+  }
+]
 }

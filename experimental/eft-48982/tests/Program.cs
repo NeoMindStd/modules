@@ -75,8 +75,13 @@ internal static class Program
             SetFixtureData(ordinalBase, 4, () => Marshal.WriteInt32(ordinalBase, ushort.MaxValue - 4));
             try
             {
-                ExpectThrows<ArgumentException>("reject alias ordinal overflow", () =>
-                    ExportAliases.Install(module, addition));
+                using (ExportAliases installed = ExportAliases.Install(module, addition))
+                    Check("name-only alias works when the existing ordinal range is full",
+                        NativeLibrary.GetExport(module, "A_add") == originalAdd &&
+                        installed.AliasOrdinals["A_add"] == ushort.MaxValue - 4);
+                ExpectThrows<ArgumentException>("reject adapter ordinal overflow", () =>
+                    ExportAliases.Install(module, addition,
+                        new Dictionary<string, nint> { ["A_add"] = originalMultiply }));
             }
             finally
             {
@@ -121,11 +126,16 @@ internal static class Program
                     newDirectoryPair != originalDirectory && RegionAt(allocation).Protect == PageReadOnly &&
                     RegionAt(slot).Protect == originalHeaderProtection &&
                     (ulong)newDirectoryRva + DirectorySize(newDirectoryPair) <= uint.MaxValue);
-                Check("aliases have fresh distinct slots and source function RVAs are preserved",
-                    aIndex >= priorDirectory[5] && amendIndex >= priorDirectory[5] && aIndex != amendIndex &&
+                Check("name-only aliases reuse the source slot and source function RVAs are preserved",
+                    aIndex == 0 && amendIndex == aIndex &&
                     newFunctions[0] == priorFunctions[0] && newFunctions[1] == priorFunctions[1] &&
                     newFunctions[2] == 0 && newFunctions[3] == priorFunctions[3] && newFunctions[4] == priorFunctions[4] &&
                     newFunctions[aIndex] == priorFunctions[0] && newFunctions[amendIndex] == priorFunctions[0]);
+                Check("only the adapted alias adds a function slot",
+                    newDirectory[5] == priorDirectory[5] + 1 &&
+                    installed.AliasOrdinals["B_adapted"] == priorDirectory[4] + priorDirectory[5]);
+                Check("a name alias does not make a unique function appear folded",
+                    new ReadOnlySpan<uint>(newFunctions, checked((int)newDirectory[5])).Count(priorFunctions[0]) == 1);
                 Check("NativeLibrary resolves aliases across the sorted name table",
                     NativeLibrary.GetExport(module, "A_add") == originalAdd &&
                     NativeLibrary.GetExport(module, "original_amend") == originalAdd &&

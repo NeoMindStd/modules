@@ -78,12 +78,18 @@ Native-less/unstripped methods are skipped rather than passed to Harmony.
 
 - `ExportAliases` publishes a new owned export directory while retaining the
   original names, ordinals, and addresses. It does not rename the game's table.
+  Name-only aliases share their source function slot; only replacement targets
+  allocate another slot. This preserves uniqueness checks used by the runtime's
+  engine GC integration instead of making aliases look like folded code.
 - `OwnedNativeAdapters` owns executable adapter allocations, relocation, and
   unwind registrations. Original wrapper bytes remain unchanged. The profile
   contains 38 accessor, tail-call, or cloned-wrapper adaptation plans.
 - A resolver adapter first tries the original ICall resolver, then translates
   known canonical names to hash-checked native key addresses. The manifest has
-  2,624 entries; this is a mapping inventory, not 2,624 runtime test results.
+  2,624 game entries and six engine entries; this inventory is not a count of
+  runtime tests. Engine entries resolve lazily after Unity registration, check
+  both key and implementation hashes, and require the original resolver to
+  return the expected implementation. Cached bindings retain that target check.
 - The runtime-invoke alias targets the real function body so Harmony does not
   detour a five-byte thunk adjacent to another export. A hash-checked
   `mono_class_setup_vtable` alias routes to this build's class initializer.
@@ -130,12 +136,15 @@ Validation on 2026-11-29:
 | --- | --- |
 | PR aggregate modules build against 48982 interop | Passed, no warnings/errors on the final incremental build |
 | PR standalone bootstrap build | Passed; existing linked `PeView` nullable warning |
-| Native fixture suite from PR source | 76 checks passed |
+| Native fixture suite from PR source | 79 checks passed, including shared alias slots, full ordinal range, and replacement-target overflow rejection |
 | PlayerPrefs store regression suite from PR source | 8 checks passed |
 | Pre-refactor local prototype on EFT 1.3.5.1.48982 | Native startup, SPT profile load, rendered main menu and inventory observed; no Error/Fatal BepInEx log entries in that bounded run |
 | Portable PR bootstrap and opt-in PlayerPrefs wiring in game | Core-only 180-second run: profile loading and rendered Gear inventory visually inspected, 13 native-backed PlayerPrefs methods redirected, no Error/Fatal BepInEx log entries. The main-menu screenshot previously attributed to this run belongs to the earlier prototype. |
 | Subsequent baseline and Enum-integration comparison | Two 300-second runs using the same diagnostic plugin both reached the rendered main menu (including its first-PvE information modal), Gear inventory, and PMC/Factory selection; no Error/Fatal BepInEx entries in either run. No raid was launched. |
-| Raid start, combat, extraction, save after raid | Not verified |
+| Subsequent local runtime integration with SAIN, BigBrain, Waypoints and QuestTracker | Ground Zero raid launched; about five minutes of AI combat logs without a native fault in the bounded alias-slot-reuse run. Process stopped by the test owner, not through normal exit. |
+| Six engine ICall aliases | SAIN settings window invoked the tooltip getter without the earlier missing-ICall exception. Native self-ray and corner-array comparisons passed; an additional eight-corner route matched the allocating API. Other paths and UI gestures remain unverified. |
+| Full UI Fixes combination | One observation remained at the initial loading screen; comparison without UI Fixes reached a raid. Cause remains under investigation. |
+| Extraction and complete modded raid/save/exit lifecycle | Not verified |
 | Other game builds, Wine, complete native API coverage | Not verified |
 
 The earlier prototype run also had local third-party mod ports installed. The
@@ -145,6 +154,9 @@ or server mods. It used a synthetic QA profile with tutorial completion already
 set. The five original EFT settings files were unchanged; test display values
 were restored and owned game/server processes stopped after observation.
 This bounded run did not test normal game exit or new-profile/tutorial flow.
+The later modded observations used separate local ports and runtime changes
+from Il2CppInterop PRs #10, #11 and #12. They do not establish that this bootstrap
+alone fixes a native crash or that the combination is ready for normal play.
 
 ## Comparison with related upstream work
 
@@ -191,5 +203,6 @@ diagnostic plugin, but its cause is unresolved. Those observations do not prove
 that the diagnostic change caused it or that either runtime is crash-free.
 
 Third-party ports and personal gameplay settings are intentionally outside
-this change. Independent reproduction and raid lifecycle testing remain the
-next review milestones. Keep this work in draft until those gaps are resolved.
+this change. Independent reproduction and raid lifecycle testing remain open.
+Upstream modules PR #7 was closed by a maintainer; this fork retains the
+experimental implementation without implying upstream support or acceptance.

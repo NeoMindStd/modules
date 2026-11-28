@@ -58,7 +58,7 @@ public sealed unsafe class ExportAliases : IDisposable
         AliasOrdinals = new ReadOnlyDictionary<string, ushort>(aliasOrdinals);
     }
 
-    /// <summary>The fresh biased Windows ordinal assigned to each added name.</summary>
+    /// <summary>The biased Windows ordinal used by each added name.</summary>
     public IReadOnlyDictionary<string, ushort> AliasOrdinals { get; }
 
     /// <param name="module">The base address of a loaded x64 DLL.</param>
@@ -96,20 +96,26 @@ public sealed unsafe class ExportAliases : IDisposable
                 var aliasOrdinals = new SortedDictionary<string, ushort>(StringComparer.Ordinal);
                 var functions = new List<uint>(original.Functions);
                 Dictionary<string, uint> replacementRvas = ValidateReplacements(module, original, aliases, replacementTargets);
-                if ((ulong)original.OrdinalBase + (uint)functions.Count + (uint)aliases.Count - 1 > ushort.MaxValue)
-                    throw new ArgumentException("The alias ordinals exceed the Windows ordinal range.", nameof(aliases));
-
                 foreach (var (newName, sourceName) in aliases.OrderBy(pair => pair.Key, StringComparer.Ordinal))
                 {
                     ValidateName(newName);
                     ValidateName(sourceName);
                     if (!original.Names.TryGetValue(sourceName, out ushort sourceIndex))
                         throw new ArgumentException($"Source export '{sourceName}' is absent.", nameof(aliases));
-                    ushort newIndex = checked((ushort)functions.Count);
+                    // A second name for the same export does not need a new function slot.
+                    // Duplicating that slot makes consumers mistake a name alias for folded code.
+                    ushort newIndex = sourceIndex;
+                    if (replacementRvas.TryGetValue(newName, out uint replacementRvaValue) &&
+                        replacementRvaValue != original.Functions[sourceIndex])
+                    {
+                        if ((ulong)original.OrdinalBase + (uint)functions.Count > ushort.MaxValue)
+                            throw new ArgumentException("The alias ordinals exceed the Windows ordinal range.", nameof(aliases));
+                        newIndex = checked((ushort)functions.Count);
+                        functions.Add(replacementRvaValue);
+                    }
                     if (!names.TryAdd(newName, newIndex))
                         throw new ArgumentException($"Export '{newName}' already exists.", nameof(aliases));
                     aliasOrdinals.Add(newName, checked((ushort)(original.OrdinalBase + newIndex)));
-                    functions.Add(replacementRvas.GetValueOrDefault(newName, original.Functions[sourceIndex]));
                 }
 
                 int size = checked(DirectoryLength + functions.Count * sizeof(uint) + names.Count *
